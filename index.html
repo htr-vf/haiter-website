@@ -182,16 +182,88 @@
 
   <script>
     const bg = document.getElementById('bg');
-    const canParallax = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hasMouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-    if (canParallax) document.addEventListener('mousemove', (e) => {
+    if (!reduceMotion && hasMouse) {
+      // Desktop: fundo acompanha o mouse
+      document.addEventListener('mousemove', (e) => {
+        const x = (window.innerWidth / 2 - e.clientX) / 40;
+        const y = (window.innerHeight / 2 - e.clientY) / 40;
 
-      const x = (window.innerWidth / 2 - e.clientX) / 40;
-      const y = (window.innerHeight / 2 - e.clientY) / 40;
+        bg.style.transform = `translate(${x}px, ${y}px)`;
+      });
+    } else if (!reduceMotion) {
+      // Mobile: fundo acompanha a inclinação do aparelho (giroscópio)
+      const MAX = 22; // deslocamento máximo em px (o fundo sobra 30px de cada lado)
+      const clamp = (v) => Math.max(-MAX, Math.min(MAX, v));
+      let target = { x: 0, y: 0 };
+      let current = { x: 0, y: 0 };
+      let base = null;
+      let tickStarted = false;
 
-      bg.style.transform = `translate(${x}px, ${y}px)`;
-    });
+      bg.style.transition = 'none';
+
+      const onOrientation = (e) => {
+        if (e.beta === null || e.gamma === null) return;
+        if (!base) base = { beta: e.beta, gamma: e.gamma };
+
+        let dx = e.gamma - base.gamma;
+        let dy = e.beta - base.beta;
+        // Celular deitado: troca os eixos
+        const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+        if (angle === 90) [dx, dy] = [dy, -dx];
+        else if (angle === -90 || angle === 270) [dx, dy] = [-dy, dx];
+
+        target = { x: clamp(-dx * 0.9), y: clamp(-dy * 0.9) };
+      };
+
+      const tick = () => {
+        current.x += (target.x - current.x) * 0.08;
+        current.y += (target.y - current.y) * 0.08;
+        bg.style.transform = `translate(${current.x.toFixed(2)}px, ${current.y.toFixed(2)}px)`;
+        requestAnimationFrame(tick);
+      };
+
+      const startTick = () => {
+        if (tickStarted) return;
+        tickStarted = true;
+        requestAnimationFrame(tick);
+      };
+
+      const start = () => {
+        window.addEventListener('deviceorientation', onOrientation);
+        startTick();
+      };
+
+      // Recalibra a posição "neutra" ao girar a tela
+      window.addEventListener('orientationchange', () => { base = null; });
+
+      if (typeof DeviceOrientationEvent !== 'undefined'
+        && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        // iOS 13+: precisa de permissão, pedida no primeiro toque fora do botão de contato
+        const ask = (e) => {
+          if (e.target.closest('.contact')) return;
+          document.removeEventListener('touchend', ask);
+          DeviceOrientationEvent.requestPermission()
+            .then((state) => { if (state === 'granted') start(); })
+            .catch(() => { });
+        };
+        document.addEventListener('touchend', ask);
+      } else if ('DeviceOrientationEvent' in window) {
+        start();
+      }
+
+      // Sem giroscópio (ou permissão negada): arrastar o dedo também move o fundo
+      document.addEventListener('touchmove', (e) => {
+        const t = e.touches[0];
+        target = {
+          x: clamp((window.innerWidth / 2 - t.clientX) / 15),
+          y: clamp((window.innerHeight / 2 - t.clientY) / 15),
+        };
+        startTick();
+      }, { passive: true });
+    }
   </script>
 
 </body>
