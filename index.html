@@ -85,13 +85,6 @@
       }
     }
 
-    .overlay {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at center, transparent 0%, rgba(0, 0, 0, .5) 100%);
-      z-index: 1;
-    }
-
     .background {
       position: absolute;
       inset: -30px;
@@ -123,6 +116,13 @@
     @media (max-width: 600px) and (orientation: portrait) {
       .scene {
         flex-direction: column;
+      }
+
+      /* Wallpaper do tamanho exato da altura da tela: o menor possível sem sobrar espaço.
+         A sobra fica só nas laterais, para o parallax horizontal. */
+      .background {
+        inset: 0 -30px;
+        background-size: auto 100%;
       }
 
       .contact {
@@ -163,8 +163,6 @@
   <div class="scene">
 
     <div class="background" id="bg"></div>
-
-    <div class="overlay"></div>
 
     <div class="logo-container">
       <img class="logo"
@@ -218,10 +216,14 @@
         target = { x: clamp(-dx * 0.9), y: clamp(-dy * 0.9) };
       };
 
+      // No celular em pé o fundo tem exatamente a altura da tela: só move na horizontal
+      const portrait = window.matchMedia('(max-width: 600px) and (orientation: portrait)');
+
       const tick = () => {
         current.x += (target.x - current.x) * 0.08;
         current.y += (target.y - current.y) * 0.08;
-        bg.style.transform = `translate(${current.x.toFixed(2)}px, ${current.y.toFixed(2)}px)`;
+        const y = portrait.matches ? 0 : current.y;
+        bg.style.transform = `translate(${current.x.toFixed(2)}px, ${y.toFixed(2)}px)`;
         requestAnimationFrame(tick);
       };
 
