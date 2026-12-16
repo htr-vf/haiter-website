@@ -144,14 +144,9 @@
         flex-direction: column;
       }
 
-      /* Fundo com a altura exata da tela; sobra só nas laterais, para o parallax horizontal */
-      .background {
-        inset: 0 -30px;
-      }
-
       /* Moldura 9:16 com a altura da tela e grifo inteiro, centralizado (versão A) */
       .art {
-        width: calc(100cqh * 9 / 16);
+        width: calc((100cqh - 60px) * 9 / 16);
         aspect-ratio: 9 / 16;
       }
 
@@ -258,14 +253,10 @@
         target = { x: clamp(-dx * 0.9), y: clamp(-dy * 0.9) };
       };
 
-      // No celular em pé o fundo tem exatamente a altura da tela: só move na horizontal
-      const portrait = window.matchMedia('(max-width: 600px) and (orientation: portrait)');
-
       const tick = () => {
         current.x += (target.x - current.x) * 0.08;
         current.y += (target.y - current.y) * 0.08;
-        const y = portrait.matches ? 0 : current.y;
-        bg.style.transform = `translate(${current.x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+        bg.style.transform = `translate(${current.x.toFixed(2)}px, ${current.y.toFixed(2)}px)`;
         requestAnimationFrame(tick);
       };
 
